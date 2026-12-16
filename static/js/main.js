@@ -66,7 +66,7 @@
       var line = h('div', { class: 'cmp-line l' + i }, '<span class="cmp-knob">◀▶</span>');
       var k = line.firstChild;
       k.setAttribute('role', 'slider'); k.setAttribute('tabindex', '0');
-      k.setAttribute('aria-label', i ? '두 번째 막대: 기존 AI와 정답 편향 반영 사이' : '첫 번째 막대: 원본과 기존 AI 사이');
+      k.setAttribute('aria-label', i ? '두 번째 막대: 기존 모델과 정답 편향 반영 사이' : '첫 번째 막대: 원본과 기존 모델 사이');
       k.setAttribute('aria-valuemin', '0'); k.setAttribute('aria-valuemax', '100');
       k.addEventListener('keydown', function (e) {
         var d = e.key === 'ArrowLeft' ? -2 : e.key === 'ArrowRight' ? 2 : 0;
@@ -227,8 +227,36 @@
       var a = ad.getBoundingClientRect(), d = down.getBoundingClientRect();
       down.style.setProperty('--dx', (a.left + a.width / 2 - (d.left + d.width / 2)).toFixed(1) + 'px');
     }
-    align(); window.addEventListener('resize', align);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(align);
+    /* 제안 구조(ECG 인코더·정답 편향 벡터·어댑터)를 연한 색 영역으로 표시 */
+    var rA = h('div', { class: 'flow-region a', 'aria-hidden': 'true' }, '<span>제안 구조</span>');
+    var rB = h('div', { class: 'flow-region b', 'aria-hidden': 'true' });
+    flow.insertBefore(rB, flow.firstChild); flow.insertBefore(rA, flow.firstChild);
+    function box(els, pad) {
+      var f = flow.getBoundingClientRect(), L = 1e9, T = 1e9, Rt = -1e9, B = -1e9;
+      els.forEach(function (e) { var r = e.getBoundingClientRect(); L = Math.min(L, r.left); T = Math.min(T, r.top); Rt = Math.max(Rt, r.right); B = Math.max(B, r.bottom); });
+      return { left: L - f.left - pad, top: T - f.top - pad, width: Rt - L + 2 * pad, height: B - T + 2 * pad };
+    }
+    function place(el, b) { ['left', 'top', 'width', 'height'].forEach(function (k) { el.style[k] = b[k].toFixed(1) + 'px'; }); }
+    var row1 = flow.querySelector('.flow-row');
+    function region() {
+      var stacked = getComputedStyle(row1).flexDirection === 'column';
+      var enc = flow.querySelector('.n-enc'), vec = flow.querySelector('.n-vec'), adn = flow.querySelector('.n-ad');
+      row1.style.transform = '';
+      if (!stacked) {
+        var dx = adn.getBoundingClientRect().right - vec.getBoundingClientRect().right;
+        row1.style.transform = 'translateX(' + dx.toFixed(1) + 'px)';
+      }
+      var a = box([enc, vec], 12);
+      a.top -= 16; a.height += 16;
+      var b = box(stacked ? [adn] : [down, adn], 12);
+      if (!stacked) b.width = a.left + a.width - b.left;
+      if (!stacked) { var bot = b.top + b.height; b.top = Math.min(b.top, a.top + a.height - 2); b.height = bot - b.top; }
+      place(rA, a); place(rB, b);
+    }
+    function relayout() { align(); region(); }
+    relayout(); window.addEventListener('resize', relayout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+    window.addEventListener('load', relayout);
   })();
 
   /* ── 정답 편향 지도 (t-SNE) ── */
@@ -303,7 +331,7 @@
 
   /* ── 5. 예시 갤러리 ── */
   function Gallery(root, list, dir) {
-    var NAMES = ['원본', '기존 AI', '정답 편향 반영'];
+    var NAMES = ['원본', '기존 모델', '정답 편향 반영'];
     var st = { i: 0 };
     var main = h('div', { class: 'g-main' });
     var box = h('div', { class: 'cmp' }); main.appendChild(box);
@@ -326,14 +354,14 @@
       var e = list[st.i], base = EX + dir + '/' + e.id + '/';
       thumbs.querySelectorAll('button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === st.i)); });
       cmp.set({ ar: e.w / e.h, src: [base + 'in.jpg', base + 'pre.jpg', base + 'bias.jpg'],
-        alt: ['원본 사진', '기존 AI의 보정 결과', '정답 편향을 반영한 보정 결과'] });
-      var max = 35, rows = [['pre', '기존 AI'], ['bias', '정답 편향 반영']];
+        alt: ['원본 사진', '기존 모델의 보정 결과', '정답 편향을 반영한 보정 결과'] });
+      var max = 35, rows = [['pre', '기존 모델'], ['bias', '정답 편향 반영']];
       info.innerHTML =
         '<div class="g-gt"><span>정답</span><img src="' + base + 'gt.jpg" alt="정답 사진"></div>' +
-        '<div class="story"><div>AI: <b class="from">' + e.model + '</b></div>' +
-        '<div>배운 데이터셋: <b class="from">' + (e.train || '공개 가중치') + '</b></div>' +
-        '<div>보정할 사진: <b>' + e.target + '</b></div></div>' +
-        '<h4>정답과 닮은 점수 <b class="psnr-k">PSNR →</b> <span class="up">높을수록 정답에 가까움</span></h4><div class="bars">' + rows.map(function (r) {
+        '<div class="story"><div>기존 모델: <b class="from">' + e.model + '</b></div>' +
+        '<div>학습 데이터셋: <b class="from">' + (e.train || '공개 가중치') + '</b></div>' +
+        '<div>보정할 데이터셋: <b>' + e.target + '</b></div></div>' +
+        '<h4>정답과 닮은 점수 <b class="psnr-k">PSNR ↑</b> <span class="up">두 사진이 픽셀 단위로 얼마나 같은지 나타내는 점수입니다(단위 dB).</span></h4><div class="bars">' + rows.map(function (r) {
           var w = Math.min(100, e.psnr[r[0]] / max * 100);
           var pos = w > 62 ? '' : ' style="left:calc(' + w.toFixed(1) + '% + 6px);color:var(--ink)"';
           return '<div class="bar-row"><span class="name">' + r[1] + '</span><div class="bar ' + r[0] + '"><i style="width:' +
