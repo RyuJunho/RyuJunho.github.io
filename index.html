@@ -3,61 +3,228 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>데이터셋 잠재 표현을 이용한 이미지 노출 보정 어댑터 연구</title>
-<meta name="description" content="데이터셋 잠재 표현을 이용한 이미지 노출 보정 어댑터 연구 — 류준호 (VBLAB) 졸업논문 프로젝트 페이지">
+<title>AI 사진 보정의 정답은 하나일까? — 노출 보정 데이터셋의 편향에 따른 크로스 데이터셋 성능 비교 분석</title>
+<meta name="description" content="같은 사진도 데이터셋마다 정답이 다르다. 정답 8장으로 데이터셋의 정답 편향을 읽어 AI 보정 결과를 맞추는 연구 — 류준호, 부산대학교 정보융합공학과 석사학위논문">
+<meta property="og:title" content="AI 사진 보정의 정답은 하나일까?">
+<meta property="og:description" content="정답 8장으로 데이터셋의 정답 편향을 읽어, 이미 학습된 AI의 보정 결과를 그 편향에 맞춘다.">
+<meta property="og:image" content="static/ex/cross/c02/bias.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="static/css/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="static/css/style.css?v=20261216m">
 </head>
 <body>
+
+<!-- 1. 첫 화면 -->
 <header class="hero">
-  <div class="wrap">
-    <p class="eyebrow">졸업논문 · Graduation Thesis</p>
-    <h1 class="title-ko">데이터셋 잠재 표현을 이용한<br>이미지 노출 보정 어댑터 연구</h1>
-    <p class="authors">류준호</p>
-    <p class="affil">VBLAB</p>
+  <div class="hero-in">
+    <div class="hero-text">
+      <p class="eyebrow">부산대학교 정보융합공학과 · 석사학위논문 2027</p>
+      <h1>AI 사진 보정,<br><em>정답</em>은 하나일까?</h1>
+      <p class="lead">같은 사진도 누가 보정하느냐에 따라 정답이 달라집니다.
+      이 연구는 정답 사진 <b>8장</b>만으로 데이터셋의 ‘정답 편향’을 읽고,
+      이미 학습된 AI의 보정 결과를 그 편향에 맞춥니다.</p>
+      <p class="thesis-title">노출 보정 데이터셋의 편향에 따른 크로스 데이터셋 성능 비교 분석<br><span>류준호 · VBLAB</span></p>
+    </div>
+    <figure class="hero-fig">
+      <div class="cmp" id="hero-cmp" style="--ar:1.5"></div>
+      <figcaption>막대를 좌우로 움직여 보세요. <b>왼쪽</b>은 기존 AI의 보정 결과, <b>오른쪽</b>은 정답 편향을 반영한 결과입니다.</figcaption>
+    </figure>
   </div>
 </header>
 
-<main class="wrap">
-  <section id="keywords" aria-labelledby="kw-h">
-    <h2 id="kw-h">키워드</h2>
-    <ul class="chips">
-      <li>이미지 향상 <span>Image Enhancement</span></li>
-      <li>노출 보정 <span>Exposure Correction</span></li>
-      <li>도메인 적응 <span>Domain Adaptation</span></li>
-      <li>분포 정합 <span>Distribution Alignment</span></li>
-      <li>데이터셋 잠재 표현 <span>Dataset Latent</span></li>
-      <li>백본 무관 어댑터 <span>Backbone-Agnostic Adaptor</span></li>
-    </ul>
+<main>
+  <!-- 2. 전문가 -->
+  <section id="s-expert" class="wrap sec">
+    <p class="kicker">01 · 문제</p>
+    <h2>같은 사진, 여러 개의 정답</h2>
+    <div class="two">
+      <div class="prose">
+        <p>사진 보정 전문가 다섯 명(전문가 A~E)이 <b>같은 사진</b>을 보정했습니다.
+        결과는 모두 다릅니다. 누구는 밝게, 누구는 따뜻하게 보정했습니다.</p>
+        <p>AI 학습용 데이터셋은 이 중 한 사람의 결과를 ‘정답’으로 고릅니다.
+        예를 들어 MSEC 데이터셋은 <b>전문가 C</b>의 결과를 정답으로 씁니다.</p>
+        <p>양쪽에서 비교할 전문가를 골라 보세요.</p>
+        <div class="scene-pick" role="group" aria-label="장면 선택">
+          <button type="button" class="chip-btn" data-scene="0" aria-pressed="true">장면 1</button>
+          <button type="button" class="chip-btn" data-scene="1" aria-pressed="false">장면 2</button>
+        </div>
+      </div>
+      <div>
+        <div class="pickers stack">
+          <div class="picker" id="exp-left" role="group" aria-label="왼쪽 전문가"></div>
+          <div class="picker right" id="exp-right" role="group" aria-label="오른쪽 전문가"></div>
+        </div>
+        <div class="cmp" id="exp-cmp" style="--ar:1.5"></div>
+      </div>
+    </div>
   </section>
 
-  <section id="summary" aria-labelledby="sum-h">
-    <h2 id="sum-h">요약</h2>
-    <dl class="summary">
-      <div>
-        <dt>배경</dt>
-        <dd>저조도 개선 및 노출 보정 작업에서 이미지 품질은 밝기만으로 정해지지 않고 색감·톤이 함께 맞아야 하며, 선호하는 밝기와 색은 환경마다 다르다. 그래서 데이터셋마다 정답(GT) 이미지의 분포가 다르고, 한 데이터셋으로 학습한 모델은 다른 환경에서 성능이 크게 떨어진다.</dd>
+  <!-- 3. 데이터셋마다 다른 정답 편향 -->
+  <section id="s-taste" class="sec tint">
+    <div class="wrap">
+      <p class="kicker">02 · 원인</p>
+      <h2>데이터셋마다 ‘정답 편향’이 있다</h2>
+      <p class="prose narrow">정답을 만든 사람, 카메라, 규칙이 데이터셋마다 다릅니다.
+      그래서 데이터셋마다 정답 사진의 밝기와 색감에 고유한 경향이 생깁니다.
+      이것을 데이터셋의 <b>정답 편향</b>이라고 부릅니다.</p>
+      <div class="ds-grid" id="ds-grid"></div>
+      <div class="tsne-wrap">
+        <div class="prose">
+          <h3>정답 편향 지도</h3>
+          <p>점 하나는 정답 8장 묶음 하나입니다.
+          뒤에서 소개할 ECG 인코더로 각 묶음의 정답 편향을 숫자로 바꾸고,
+          편향이 비슷할수록 가까이 놓이도록 평면에 펼쳤습니다(t-SNE).
+          같은 데이터셋끼리 뚜렷하게 모입니다.</p>
+          <p>세모(▲)는 평가용 정답입니다. 대부분 자기 무리 안에 있지만,
+          <b>LOLv1, LOLv2-Real, LSRW-Nikon</b>은 무리에서 떨어져 있습니다.
+          같은 데이터셋 안에서도 학습용과 평가용 정답의 편향이 달랐다는 뜻입니다.</p>
+          <p class="hint">아래 이름을 누르면 해당 데이터셋만 강조됩니다.</p>
+          <div class="legend" id="tsne-legend" role="group" aria-label="데이터셋 강조"></div>
+        </div>
+        <figure class="tsne" id="tsne" aria-label="정답 편향 벡터의 t-SNE 산점도"></figure>
       </div>
-      <div>
-        <dt>기존 한계</dt>
-        <dd>기존 연구는 데이터셋마다 모델을 따로 학습해 평가하므로 실환경에 그대로 쓸 범용 모델이 없고, 재학습·미세조정은 목표 환경의 학습 쌍이나 모델 내부 접근을 요구한다.</dd>
+    </div>
+  </section>
+
+  <!-- 4. 아이디어 -->
+  <section id="s-idea" class="wrap sec">
+    <p class="kicker">03 · 아이디어</p>
+    <h2>편향 보정 프레임워크</h2>
+    <p class="prose narrow lead2">사전학습된 노출 보정 모델은 그대로 두고, 새로운 목표 환경에 맞게 추가 보정을 합니다.<br>
+    목표 데이터셋의 정답 8장만으로 편향을 추출하고 추가 보정을 수행합니다.</p>
+
+    <div class="flow static" id="flow">
+      <div class="flow-row">
+        <div class="node n-data" data-step="0">
+          <div class="mini-grid" id="flow-group"></div>
+          <b>목표 데이터셋의 정답 8장</b>
+        </div>
+        <div class="arrow" data-step="1"></div>
+        <div class="node n-enc" data-step="1">
+          <div class="box enc">ECG 인코더</div>
+          <b>정답 편향 추출</b>
+        </div>
+        <div class="arrow" data-step="2"></div>
+        <div class="node n-vec" data-step="2">
+          <div class="vec" id="flow-vec" aria-hidden="true"></div>
+          <b>정답 편향 벡터</b>
+        </div>
       </div>
-      <div>
-        <dt>제안</dt>
-        <dd>목표 환경의 참조(정답) 이미지 몇 장에서 그 분포를 나타내는 잠재 벡터를 뽑는 인코더와, 그 벡터를 조건으로 임의의 고정된 모델 출력을 목표 분포에 맞추는 어댑터를 결합한다. 이미 학습된 모델에 재학습 없이 부착해 현장 조건에 맞게 개선할 수 있다.</dd>
+      <div class="flow-down" data-step="3" aria-hidden="true"></div>
+      <div class="flow-row">
+        <div class="node" data-step="3">
+          <img src="static/ex/cross/c15/in.jpg" alt="어두운 사무실 입력 사진" class="ph">
+          <b>입력 사진</b>
+        </div>
+        <div class="arrow" data-step="3"></div>
+        <div class="node n-pre" data-step="3">
+          <div class="box pre">사전학습<br>노출 보정 모델</div>
+          <b>그대로 사용</b>
+        </div>
+        <div class="arrow" data-step="3"></div>
+        <div class="node" data-step="3">
+          <img src="static/ex/cross/c15/pre.jpg" alt="기존 AI가 보정한 푸른 빛이 도는 사진" class="ph">
+          <b>기존 AI 보정 결과</b>
+        </div>
+        <div class="arrow" data-step="4"></div>
+        <div class="node n-ad" data-step="4">
+          <div class="box ad">어댑터</div>
+          <b>정답 편향에 맞게 보정</b>
+        </div>
+        <div class="arrow" data-step="4"></div>
+        <div class="node" data-step="5">
+          <img src="static/ex/cross/c15/bias.jpg" alt="정답 편향에 맞게 보정된 자연스러운 사무실 사진" class="ph hl">
+          <b>최종 보정 결과</b>
+        </div>
       </div>
+      <p class="flow-note">예시: 다른 데이터셋(LCDP)으로 학습한 기존 AI는 결과가 푸르게 치우쳤습니다.
+      어댑터가 목표 데이터셋(LOLv2-Real)의 정답 편향에 맞게 밝기와 색감을 고칩니다.</p>
+    </div>
+
+    <div class="cards two-c">
+      <div class="card"><span class="ico enc">1</span><h3>ECG 인코더 <span class="en">Exposure Correction Ground Truth Encoder</span></h3>
+        <p>목표 데이터셋의 정답 사진 8장을 받습니다. 각 사진의 특징은 동결된 <b>SigLIP 2</b> 이미지 인코더로 추출합니다.
+        <b>셀프 어텐션(Self-Attention)</b>으로 여러 장의 특징을 함께 보고 공통된 경향을 모읍니다.
+        그 결과를 <b>128차원 벡터</b> 하나로 요약합니다. 입력 사진 없이 정답만 있으면 됩니다.</p></div>
+      <div class="card"><span class="ico ad">2</span><h3>어댑터 <span class="en">Adaptor</span></h3>
+        <p><b>U-Net</b> 기반의 작은 보정 네트워크입니다. 기존 AI의 보정 결과를 입력으로 받습니다.
+        128차원 정답 편향 벡터는 <b>FiLM</b> 방식으로 네트워크 각 층에 조건으로 들어갑니다.
+        이 조건에 따라 화소마다 필요한 보정량을 예측해 결과를 고칩니다. 사전학습 모델은 전혀 고치지 않습니다.</p></div>
+    </div>
+  </section>
+
+  <!-- 6. 직접 비교 -->
+  <section id="s-try" class="sec tint">
+    <div class="wrap">
+    <p class="kicker">04 · 결과</p>
+    <h2>직접 비교해 보세요</h2>
+    <p class="prose narrow">한 데이터셋으로 배운 AI가 <b>다른 데이터셋</b>의 사진을 보정한 예시입니다.
+    세로 막대 두 개를 좌우로 움직이면 <b>원본 · 기존 AI · 정답 편향 반영</b> 결과를 한 화면에서 비교할 수 있습니다. 정답 사진은 왼쪽에 있습니다.</p>
+    <div class="gallery" id="g-cross"></div>
+    <aside class="tip">어댑터는 무조건 밝히지 않습니다. 기존 AI의 결과가 정답보다 밝으면 어둡게,
+    어두우면 밝게, <b>목표 데이터셋의 정답 편향 쪽으로</b> 옮깁니다.
+    크로스 데이터셋 조합 55가지 중 46가지에서 점수가 올랐고, 평균 PSNR은 0.56 dB 높아졌습니다.</aside>
+    <aside class="tip"><b>PSNR이란?</b> 두 사진이 픽셀 단위로 얼마나 같은지 나타내는 점수입니다(단위 dB).
+    높을수록 정답과 비슷합니다. 보통 30 dB 이상이면 눈으로 차이를 찾기 어렵습니다.</aside>
+    </div>
+  </section>
+
+
+  <!-- 8. 정리 -->
+  <section id="s-take" class="wrap sec">
+    <p class="kicker">05 · 정리</p>
+    <h2>이 연구가 말해 주는 것</h2>
+    <div class="cards two-c">
+      <div class="card big"><span class="num">1</span>
+        <h3>AI가 다른 데이터셋에서 약해지는 이유 중 하나는 ‘정답 편향’의 차이다</h3>
+        <p>정답 편향 정보만 넣고 뺀 비교에서, 넣은 쪽이 목표 데이터셋의 정답에 더 가까웠습니다.
+        AI를 평가하거나 개선할 때는 입력 사진의 조건뿐 아니라
+        <b>정답이 어떤 기준으로 만들어졌는지</b>도 함께 봐야 합니다.</p></div>
+      <div class="card big"><span class="num">2</span>
+        <h3>정답 몇 장만으로 데이터셋의 정답 편향을 잴 수 있다</h3>
+        <p>ECG 인코더는 입력 사진 없이 정답만으로 정답 편향을 측정합니다.
+        새 데이터셋을 만들거나 평가용 데이터셋을 고를 때,
+        <b>정답 편향이 한결같은지</b> 점검하는 도구로 쓸 수 있습니다.</p></div>
+    </div>
+
+    <details class="gloss">
+      <summary>용어 풀이</summary>
+      <dl>
+        <dt>노출 보정</dt><dd>너무 어둡거나 밝게 찍힌 사진을 알맞은 밝기와 색으로 고치는 작업.</dd>
+        <dt>정답 (Ground Truth)</dt><dd>AI가 따라 하도록 보여 주는 ‘잘 보정된’ 사진.</dd>
+        <dt>데이터셋</dt><dd>AI 학습과 평가에 쓰는 사진 묶음. 입력 사진과 정답 사진이 짝을 이룬다.</dd>
+        <dt>사전학습 모델</dt><dd>누군가 이미 학습시켜 공개한 AI. 이 연구에서는 고치지 않고 그대로 쓴다.</dd>
+        <dt>크로스 데이터셋</dt><dd>AI가 학습하지 않은 다른 데이터셋에서 평가하는 상황.</dd>
+        <dt>정답 편향</dt><dd>한 데이터셋의 정답들이 공통으로 지닌 밝기·색감의 경향.</dd>
+        <dt>PSNR</dt><dd>결과와 정답이 픽셀 단위로 얼마나 같은지 나타내는 점수(dB). 높을수록 정답과 비슷하다.</dd>
+      </dl>
+    </details>
+
+    <div class="paper">
       <div>
-        <dt>결과</dt>
-        <dd>공개 백본 13종과 벤치마크 8종에서 학습하지 않은 데이터셋의 PSNR 을 평균 2.80 dB 높였다.</dd>
+        <p class="kicker">논문</p>
+        <h3>노출 보정 데이터셋의 편향에 따른 크로스 데이터셋 성능 비교 분석</h3>
+        <p class="muted">Comparative Analysis of Cross-Dataset Performance Depending on Bias in Exposure Correction Datasets</p>
+        <p>류준호 · 부산대학교 대학원 정보융합공학과 · 공학석사 학위논문 · 2027년 2월</p>
       </div>
-    </dl>
+<pre><code>@mastersthesis{ryu2027gtbias,
+  author = {류준호},
+  title  = {노출 보정 데이터셋의 편향에 따른
+            크로스 데이터셋 성능 비교 분석},
+  school = {부산대학교 대학원 정보융합공학과},
+  year   = {2027}, month = feb
+}</code></pre>
+    </div>
   </section>
 </main>
 
-<footer class="wrap foot">
-  <p>작성 중인 페이지입니다. 마지막 수정 <time datetime="2026-10-06">2026년 10월</time>.</p>
+<footer class="foot wrap">
+  <p>예시 사진은 각 공개 데이터셋(MIT-Adobe FiveK, MSEC, LCDP, SICE, LOL, LSRW)과 공개된 사전학습 모델의 출력입니다.
+  마지막 수정 <time datetime="2026-12-16">2026년 12월</time>.</p>
 </footer>
+
+<script src="static/data.js?v=20261216m"></script>
+<script src="static/js/main.js?v=20261216m"></script>
 </body>
 </html>
