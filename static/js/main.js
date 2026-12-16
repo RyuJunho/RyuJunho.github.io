@@ -134,7 +134,7 @@
   var heroEx = D.cross.filter(function (e) { return e.id === 'c02'; })[0];
   var hero = new Compare(document.getElementById('hero-cmp'));
   hero.set({ ar: heroEx.w / heroEx.h,
-    left: { src: EX + 'cross/c02/pre.jpg', tag: '기존 AI', alt: '기존 AI가 보정한 사진. 하늘과 들판이 지나치게 밝다.' },
+    left: { src: EX + 'cross/c02/pre.jpg', tag: '기존 모델', alt: '기존 모델이 보정한 사진. 하늘과 들판이 지나치게 밝다.' },
     right: { src: EX + 'cross/c02/bias.jpg', tag: '정답 편향 반영', alt: '정답 편향을 반영해 보정한 사진. 정답처럼 차분한 밝기다.' } });
   hero.setPos(50);
   autoSweep(hero, 10000);
@@ -227,33 +227,74 @@
       var a = ad.getBoundingClientRect(), d = down.getBoundingClientRect();
       down.style.setProperty('--dx', (a.left + a.width / 2 - (d.left + d.width / 2)).toFixed(1) + 'px');
     }
-    /* 제안 구조(ECG 인코더·정답 편향 벡터·어댑터)를 연한 색 영역으로 표시 */
-    var rA = h('div', { class: 'flow-region a', 'aria-hidden': 'true' }, '<span>제안 구조</span>');
-    var rB = h('div', { class: 'flow-region b', 'aria-hidden': 'true' });
-    flow.insertBefore(rB, flow.firstChild); flow.insertBefore(rA, flow.firstChild);
+    /* 제안 구조(정답 8장 → ECG 인코더 → 정답 편향 벡터 → 어댑터 → 최종 보정 결과)를 연한 색 6각형 영역으로 표시 */
+    var NS = 'http://www.w3.org/2000/svg';
+    var svgR = document.createElementNS(NS, 'svg');
+    svgR.setAttribute('class', 'flow-svg'); svgR.setAttribute('aria-hidden', 'true');
+    flow.insertBefore(svgR, flow.firstChild);
+    var rows = flow.querySelectorAll('.flow-row'), row1 = rows[0];
     function box(els, pad) {
-      var f = flow.getBoundingClientRect(), L = 1e9, T = 1e9, Rt = -1e9, B = -1e9;
+      var f = flow.getBoundingClientRect(), ox = f.left + flow.clientLeft, oy = f.top + flow.clientTop;
+      var L = 1e9, T = 1e9, Rt = -1e9, B = -1e9;
       els.forEach(function (e) { var r = e.getBoundingClientRect(); L = Math.min(L, r.left); T = Math.min(T, r.top); Rt = Math.max(Rt, r.right); B = Math.max(B, r.bottom); });
-      return { left: L - f.left - pad, top: T - f.top - pad, width: Rt - L + 2 * pad, height: B - T + 2 * pad };
+      return { l: L - ox - pad, t: T - oy - pad, r: Rt - ox + pad, b: B - oy + pad };
     }
-    function place(el, b) { ['left', 'top', 'width', 'height'].forEach(function (k) { el.style[k] = b[k].toFixed(1) + 'px'; }); }
-    var row1 = flow.querySelector('.flow-row');
+    /* 꼭짓점을 둥글린 다각형 경로 */
+    function roundPath(pts, rad) {
+      var n = pts.length, d = '';
+      for (var i = 0; i < n; i++) {
+        var p = pts[i], a = pts[(i + n - 1) % n], c = pts[(i + 1) % n];
+        var da = Math.hypot(a[0] - p[0], a[1] - p[1]), dc = Math.hypot(c[0] - p[0], c[1] - p[1]);
+        var r = Math.min(rad, da / 2, dc / 2);
+        var s0 = [p[0] + (a[0] - p[0]) / da * r, p[1] + (a[1] - p[1]) / da * r];
+        var s1 = [p[0] + (c[0] - p[0]) / dc * r, p[1] + (c[1] - p[1]) / dc * r];
+        d += (i ? 'L' : 'M') + s0[0].toFixed(1) + ' ' + s0[1].toFixed(1) + 'Q' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ' ' + s1[0].toFixed(1) + ' ' + s1[1].toFixed(1);
+      }
+      return d + 'Z';
+    }
     function region() {
       var stacked = getComputedStyle(row1).flexDirection === 'column';
-      var enc = flow.querySelector('.n-enc'), vec = flow.querySelector('.n-vec'), adn = flow.querySelector('.n-ad');
+      var gt = flow.querySelector('.n-data'), enc = flow.querySelector('.n-enc'), vec = flow.querySelector('.n-vec');
+      var adn = flow.querySelector('.n-ad'), out = rows[1].lastElementChild;
       row1.style.transform = '';
       if (!stacked) {
         var dx = adn.getBoundingClientRect().right - vec.getBoundingClientRect().right;
         row1.style.transform = 'translateX(' + dx.toFixed(1) + 'px)';
       }
-      var a = box([enc, vec], 12);
-      a.top -= 16; a.height += 16;
-      var b = box(stacked ? [adn] : [down, adn], 12);
-      if (!stacked) b.width = a.left + a.width - b.left;
-      if (!stacked) { var bot = b.top + b.height; b.top = Math.min(b.top, a.top + a.height - 2); b.height = bot - b.top; }
-      place(rA, a); place(rB, b);
+      var A = box([gt, enc, vec], 14), B = box([adn, out], 14);
+      A.t -= 18;
+      svgR.setAttribute('width', flow.clientWidth); svgR.setAttribute('height', flow.clientHeight);
+      var d;
+      if (stacked) {
+        d = roundPath([[A.l, A.t], [A.r, A.t], [A.r, A.b], [A.l, A.b]], 16) + roundPath([[B.l, B.t], [B.r, B.t], [B.r, B.b], [B.l, B.b]], 16);
+      } else {
+        var Rx = Math.max(A.r, B.r), mid = A.b + 4;
+        /* 어댑터 바로 앞 화살표 끝(화살촉 포함)과 어댑터 사이 가운데에 경계를 둠 */
+        var arIn = adn.previousElementSibling, f = flow.getBoundingClientRect();
+        var tip = arIn.getBoundingClientRect().right + 2 - f.left - flow.clientLeft;
+        var nodeL = vis(adn).getBoundingClientRect().left - f.left - flow.clientLeft;
+        var lab = adn.querySelector('b').getBoundingClientRect().left - f.left - flow.clientLeft;
+        B.l = (tip + Math.min(nodeL, lab)) / 2;
+        d = roundPath([[A.l, A.t], [Rx, A.t], [Rx, B.b], [B.l, B.b], [B.l, mid], [A.l, mid]], 16);
+      }
+      var tx = (stacked ? A.r : Math.max(A.r, B.r)) - 14;
+      svgR.innerHTML = '<path d="' + d + '"/><text x="' + tx.toFixed(1) + '" y="' + (A.t + 18).toFixed(1) + '" text-anchor="end">제안 구조</text>';
     }
-    function relayout() { align(); region(); }
+    function vis(node) { return node.querySelector('.ph, .box, .mini-grid, .vec') || node; }
+    function arrows(stacked) {
+      flow.querySelectorAll('.flow-row > .arrow').forEach(function (ar) {
+        ar.style.transform = '';
+        if (stacked) return;
+        var cy = function (n) { var r = vis(n).getBoundingClientRect(); return r.top + r.height / 2; };
+        var mid = (cy(ar.previousElementSibling) + cy(ar.nextElementSibling)) / 2;
+        var r = ar.getBoundingClientRect();
+        ar.style.transform = 'translateY(' + (mid - (r.top + r.height / 2)).toFixed(1) + 'px)';
+      });
+    }
+    function relayout() {
+      arrows(getComputedStyle(row1).flexDirection === 'column');
+      align(); region();
+    }
     relayout(); window.addEventListener('resize', relayout);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
     window.addEventListener('load', relayout);

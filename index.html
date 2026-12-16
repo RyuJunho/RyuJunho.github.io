@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="static/css/style.css?v=20261216o">
+<link rel="stylesheet" href="static/css/style.css?v=20261216t">
 </head>
 <body>
 
@@ -28,7 +28,7 @@
     </div>
     <figure class="hero-fig">
       <div class="cmp" id="hero-cmp" style="--ar:1.5"></div>
-      <figcaption>막대를 좌우로 움직여 보세요. <b>왼쪽</b>은 기존 AI의 보정 결과, <b>오른쪽</b>은 정답 편향을 반영한 결과입니다.</figcaption>
+      <figcaption>막대를 좌우로 움직여 보세요. <b>왼쪽</b>은 기존 모델의 보정 결과, <b>오른쪽</b>은 정답 편향을 반영한 결과입니다.</figcaption>
     </figure>
   </div>
 </header>
@@ -69,8 +69,8 @@
     <div class="wrap">
       <p class="kicker">02 · 원인</p>
       <h2>데이터셋마다 ‘정답 편향’이 있다</h2>
-      <p class="prose narrow">정답을 만든 사람, 카메라, 규칙이 데이터셋마다 다릅니다.
-      그래서 데이터셋마다 정답 사진의 밝기와 색감에 고유한 경향이 생깁니다.
+      <p class="prose narrow lines">정답을 만든 사람, 카메라, 규칙이 데이터셋마다 다릅니다.<br>
+      그래서 데이터셋마다 정답 사진의 밝기와 색감에 고유한 경향이 생깁니다.<br>
       이것을 데이터셋의 <b>정답 편향</b>이라고 부릅니다.</p>
       <div class="ds-grid" id="ds-grid"></div>
       <div class="tsne-wrap">
@@ -128,8 +128,8 @@
         </div>
         <div class="arrow" data-step="3"></div>
         <div class="node" data-step="3">
-          <img src="static/ex/cross/c15/pre.jpg" alt="기존 AI가 보정한 푸른 빛이 도는 사진" class="ph">
-          <b>기존 AI 보정 결과</b>
+          <img src="static/ex/cross/c15/pre.jpg" alt="기존 모델이 보정한 푸른 빛이 도는 사진" class="ph">
+          <b>기존 모델 보정 결과</b>
         </div>
         <div class="arrow" data-step="4"></div>
         <div class="node n-ad" data-step="4">
@@ -142,7 +142,7 @@
           <b>최종 보정 결과</b>
         </div>
       </div>
-      <p class="flow-note">예시: 다른 데이터셋(LCDP)으로 학습한 기존 AI는 결과가 푸르게 치우쳤습니다.
+      <p class="flow-note">예시: 다른 데이터셋(LCDP)으로 학습한 기존 모델은 결과가 푸르게 치우쳤습니다.
       어댑터가 목표 데이터셋(LOLv2-Real)의 정답 편향에 맞게 밝기와 색감을 수정합니다.</p>
     </div>
 
@@ -152,7 +152,7 @@
         <b>셀프 어텐션(Self-Attention)</b>으로 여러 장의 특징을 함께 보고 공통된 경향을 모읍니다.
         그 결과를 <b>128차원 벡터</b> 하나로 요약합니다. 입력 사진 없이 정답만 있으면 됩니다.</p></div>
       <div class="card"><span class="ico ad">2</span><h3>어댑터 <span class="en">Adaptor</span></h3>
-        <p><b>U-Net</b> 기반의 작은 보정 네트워크입니다. 기존 AI의 보정 결과를 입력으로 받습니다.
+        <p><b>U-Net</b> 기반의 작은 보정 네트워크입니다. 기존 모델의 보정 결과를 입력으로 받습니다.
         128차원 정답 편향 벡터는 <b>FiLM</b> 방식으로 네트워크 각 층에 조건으로 들어갑니다.
         이 조건에 따라 화소마다 필요한 보정량을 예측해 결과를 수정합니다. 사전학습 모델은 전혀 수정하지 않습니다.</p></div>
     </div>
@@ -163,12 +163,13 @@
     <div class="wrap">
     <p class="kicker">04 · 결과</p>
     <h2>직접 비교해 보세요</h2>
-    <p class="prose narrow">한 데이터셋으로 학습한 기존 모델이 <b>다른 데이터셋</b>의 사진을 보정한 예시입니다.
-    세로 막대 두 개를 좌우로 움직이면 <b>원본 · 기존 모델 · 정답 편향 반영</b> 결과를 한 화면에서 비교할 수 있습니다. 정답 사진은 왼쪽에 있습니다.</p>
+    <p class="prose narrow lines">기존 모델이 <b>학습하지 않은 데이터셋</b>의 사진을 보정한 예시입니다.<br>
+    세로 막대 두 개를 좌우로 움직이면 <b>원본 · 기존 모델 · 정답 편향 반영</b> 결과를 한 화면에서 비교할 수 있습니다.<br>
+    정답 사진은 왼쪽에 있습니다.</p>
     <div class="gallery" id="g-cross"></div>
     <div class="metric">
-      <h3>크로스 데이터셋 평가 결과</h3>
-      <p class="muted">한 데이터셋으로 학습한 모델을 다른 데이터셋에서 평가했습니다.
+      <h3>지표 평가 결과</h3>
+      <p class="muted">한 데이터셋으로 학습한 모델을 학습하지 않은 데이터셋에서 평가했습니다.
       8가지 데이터셋과 8가지 공개 모델 가중치에서의 평균입니다. ↑는 높을수록, ↓는 낮을수록 좋습니다.</p>
       <div class="tbl-wrap"><table>
         <thead><tr><th>방법</th><th>PSNR ↑ (dB)</th><th>SSIM ↑</th><th>LPIPS ↓</th></tr></thead>
@@ -193,15 +194,15 @@
     <h2>이 연구가 말해 주는 것</h2>
     <div class="cards two-c">
       <div class="card big"><span class="num">1</span>
-        <h3>AI가 다른 데이터셋에서 약해지는 이유 중 하나는 ‘정답 편향’의 차이다</h3>
-        <p>정답 편향 정보만 넣고 뺀 비교에서, 넣은 쪽이 목표 데이터셋의 정답에 더 가까웠습니다.
-        AI를 평가하거나 개선할 때는 입력 사진의 조건뿐 아니라
+        <h3>노출 보정 모델이 학습하지 않은 데이터셋에서 성능이 저하되는 이유 중 하나는 ‘정답 편향’의 차이다</h3>
+        <p>정답 편향 정보를 주었을 때, 지표 성능이 향상되었습니다.
+        노출 보정 모델을 평가하거나 개선할 때는 입력 사진의 조건뿐 아니라
         <b>정답이 어떤 기준으로 만들어졌는지</b>도 함께 봐야 합니다.</p></div>
       <div class="card big"><span class="num">2</span>
-        <h3>정답 몇 장만으로 데이터셋의 정답 편향을 잴 수 있다</h3>
+        <h3>정답 몇 장만으로 데이터셋의 정답 편향을 측정할 수 있다</h3>
         <p>ECG 인코더는 입력 사진 없이 정답만으로 정답 편향을 측정합니다.
         새 데이터셋을 만들거나 평가용 데이터셋을 고를 때,
-        <b>정답 편향이 한결같은지</b> 점검하는 도구로 쓸 수 있습니다.</p></div>
+        <b>정답 편향이 유사한지</b> 점검하는 도구로 쓸 수 있습니다.</p></div>
     </div>
 
     <details class="gloss">
@@ -211,7 +212,6 @@
         <dt>정답 (Ground Truth)</dt><dd>AI가 따라 하도록 보여 주는 ‘잘 보정된’ 사진.</dd>
         <dt>데이터셋</dt><dd>AI 학습과 평가에 쓰는 사진 묶음. 입력 사진과 정답 사진이 짝을 이룬다.</dd>
         <dt>사전학습 모델</dt><dd>누군가 이미 학습시켜 공개한 AI. 이 연구에서는 수정하지 않고 그대로 쓴다.</dd>
-        <dt>크로스 데이터셋</dt><dd>AI가 학습하지 않은 다른 데이터셋에서 평가하는 상황.</dd>
         <dt>정답 편향</dt><dd>한 데이터셋의 정답들이 공통으로 지닌 밝기·색감의 경향.</dd>
         <dt>PSNR</dt><dd>결과와 정답이 픽셀 단위로 얼마나 같은지 나타내는 점수(dB). 높을수록 정답과 비슷하다.</dd>
       </dl>
@@ -240,7 +240,7 @@
   마지막 수정 <time datetime="2026-12-16">2026년 12월</time>.</p>
 </footer>
 
-<script src="static/data.js?v=20261216o"></script>
-<script src="static/js/main.js?v=20261216o"></script>
+<script src="static/data.js?v=20261216t"></script>
+<script src="static/js/main.js?v=20261216t"></script>
 </body>
 </html>
